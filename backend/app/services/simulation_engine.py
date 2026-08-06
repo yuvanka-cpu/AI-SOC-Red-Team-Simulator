@@ -1,0 +1,353 @@
+import random
+from typing import Dict, Any, List
+from .mitre_data import MITRE_ATTACK_DB
+from .log_generator import generate_step_logs
+
+SCENARIO_TEMPLATES = {
+    "Phishing campaign": [
+        {
+            "stage": "Reconnaissance",
+            "tactic": "Reconnaissance",
+            "technique_id": "T1566.001",
+            "red_action": "OSINT scraping of corporate directory & crafting spearphishing payload disguised as HR invoice.",
+            "rationale": "Targeting HR personnel yields initial foothold without triggering endpoint network alarms.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.85,
+            "blue_action": "Email gateway anti-spoofing check & SPF/DKIM validation alert.",
+            "blue_detect_prob": 0.70
+        },
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1566.001",
+            "red_action": "User opens invoice.docm containing obfuscated VBA macro payload.",
+            "rationale": "Macro downloads lightweight stage-1 dropper into APPDATA temp directory.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.75,
+            "blue_action": "EDR process creation alert: winword.exe launching cmd.exe with encoded arguments.",
+            "blue_detect_prob": 0.85
+        },
+        {
+            "stage": "Persistence",
+            "tactic": "Persistence",
+            "technique_id": "T1547.001",
+            "red_action": "Created HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run entry pointing to payload executable.",
+            "rationale": "Ensures agent survives system reboots and maintains remote C2 connectivity.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.90,
+            "blue_action": "SIEM Registry rule trigger: Unauthorized Run key addition under user hive.",
+            "blue_detect_prob": 0.90
+        },
+        {
+            "stage": "Lateral Movement",
+            "tactic": "Lateral Movement",
+            "technique_id": "T1021.002",
+            "red_action": "Harvested local admin hashes via Mimikatz and attempted Pass-the-Hash to File Server.",
+            "rationale": "File server contains sensitive payroll documents and shared network drives.",
+            "target": "fileserver-01.corp.local",
+            "base_prob": 0.65,
+            "blue_action": "Active Directory anomaly detection: NTLM authentication spike across hosts.",
+            "blue_detect_prob": 0.80
+        },
+        {
+            "stage": "Exfiltration & Containment",
+            "tactic": "Exfiltration",
+            "technique_id": "T1048.003",
+            "red_action": "Archived employee tax records and exfiltrated 450MB over encrypted HTTPS tunnel.",
+            "rationale": "Fulfills primary Red Team objective of sensitive data exfiltration.",
+            "target": "c2-external-server.com",
+            "base_prob": 0.70,
+            "blue_action": "SOC Analyst executed Automated Playbook: Isolated workstation-hr, revoked compromised credentials, blocked C2 IP.",
+            "blue_detect_prob": 0.95
+        }
+    ],
+
+    "Password spraying": [
+        {
+            "stage": "Reconnaissance",
+            "tactic": "Reconnaissance",
+            "technique_id": "T1110.003",
+            "red_action": "Enumerated public O365 / VPN endpoints to generate valid corporate username list.",
+            "rationale": "High-density username harvesting enables low-frequency spraying without triggering lockouts.",
+            "target": "vpn-gateway.corp.com",
+            "base_prob": 0.90,
+            "blue_action": "SOC Threat Intelligence feed flagged domain enumeration probe.",
+            "blue_detect_prob": 0.60
+        },
+        {
+            "stage": "Credential Access",
+            "tactic": "Credential Access",
+            "technique_id": "T1110.003",
+            "red_action": "Executed slow password spray ('Winter2026!') across 200 accounts from residential proxies.",
+            "rationale": "Diffuses attempts across IP pool to bypass single-source rate limiting rules.",
+            "target": "vpn-gateway.corp.com",
+            "base_prob": 0.80,
+            "blue_action": "SIEM Correlation rule: 45 failed logins across 30 users within 10 minutes.",
+            "blue_detect_prob": 0.85
+        },
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1078",
+            "red_action": "Successfully authenticated to SSL VPN using valid credential pair for contractor account.",
+            "rationale": "Contractor account lacked MFA enforcement.",
+            "target": "vpn-gateway.corp.com",
+            "base_prob": 0.85,
+            "blue_action": "MFA anomaly log alert: Successful login without push notification challenge.",
+            "blue_detect_prob": 0.75
+        },
+        {
+            "stage": "Discovery",
+            "tactic": "Discovery",
+            "technique_id": "T1059.001",
+            "red_action": "Queried Active Directory for Domain Admins and high-value servers using PowerView.",
+            "rationale": "Map network topology and identify critical Domain Controllers.",
+            "target": "dc01.corp.local",
+            "base_prob": 0.80,
+            "blue_action": "AD Sentinel Alert: LDAP search filter querying high-privilege group membership.",
+            "blue_detect_prob": 0.88
+        },
+        {
+            "stage": "Containment & Response",
+            "tactic": "Defense Evasion",
+            "technique_id": "T1078",
+            "red_action": "Attempted to erase Windows Event logs to cover tracks.",
+            "rationale": "Delay SOC forensic investigation and obscure lateral movement path.",
+            "target": "workstation-01.corp.local",
+            "base_prob": 0.50,
+            "blue_action": "SOC Incident Response: Account disabled, session terminated, firewall rule applied.",
+            "blue_detect_prob": 0.98
+        }
+    ],
+
+    "Web application attack": [
+        {
+            "stage": "Reconnaissance",
+            "tactic": "Reconnaissance",
+            "technique_id": "T1190",
+            "red_action": "Automated dir-busting and OWASP ZAP scan on customer portal application.",
+            "rationale": "Identify unpatched API endpoints and input validation flaws.",
+            "target": "webapp.corp.com",
+            "base_prob": 0.95,
+            "blue_action": "WAF Rate Limit log: 5,000 HTTP 404 errors from single IP subnet.",
+            "blue_detect_prob": 0.92
+        },
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1190",
+            "red_action": "Exploited SQL Injection in login endpoint to extract database hash table and bypass authentication.",
+            "rationale": "Directly bypasses frontend security controls and grants admin session token.",
+            "target": "webapp.corp.com",
+            "base_prob": 0.85,
+            "blue_action": "WAF Signature Match: SQLi payload detected (`UNION SELECT username, password FROM users`).",
+            "blue_detect_prob": 0.95
+        },
+        {
+            "stage": "Execution",
+            "tactic": "Execution",
+            "technique_id": "T1059.001",
+            "red_action": "Uploaded malicious web shell via vulnerable profile picture upload handler.",
+            "rationale": "Gives persistent web shell remote command execution capabilities on web server.",
+            "target": "webapp-server-01.corp.local",
+            "base_prob": 0.70,
+            "blue_action": "File Integrity Monitoring (FIM) alert: Unexpected php/jsp file written to /var/www/uploads/.",
+            "blue_detect_prob": 0.88
+        },
+        {
+            "stage": "Exfiltration",
+            "tactic": "Exfiltration",
+            "technique_id": "T1048.003",
+            "red_action": "Dumped customer credit card database records into CSV file.",
+            "rationale": "Fulfills Red Team financial data exfiltration objective.",
+            "target": "database-db01.corp.local",
+            "base_prob": 0.80,
+            "blue_action": "DLP Alert: Database query returning >50,000 sensitive records in single transaction.",
+            "blue_detect_prob": 0.90
+        }
+    ],
+
+    "Ransomware simulation": [
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1190",
+            "red_action": "Compromised exposed RDP port with default credentials.",
+            "rationale": "RDP access provides interactive GUI session for ransomware staging.",
+            "target": "workstation-finance.corp.local",
+            "base_prob": 0.85,
+            "blue_action": "Network Firewall alert: RDP connection attempt from unverified external ASN.",
+            "blue_detect_prob": 0.75
+        },
+        {
+            "stage": "Privilege Escalation",
+            "tactic": "Privilege Escalation",
+            "technique_id": "T1068",
+            "red_action": "Exploited local kernel vulnerability (PrintNightmare) to escalate to SYSTEM.",
+            "rationale": "SYSTEM privileges required to disable Volume Shadow Copies and local EDR service.",
+            "target": "workstation-finance.corp.local",
+            "base_prob": 0.75,
+            "blue_action": "EDR Exploit Prevention Alert: Spoolsv.exe spawned elevated cmd.exe process.",
+            "blue_detect_prob": 0.92
+        },
+        {
+            "stage": "Lateral Movement",
+            "tactic": "Lateral Movement",
+            "technique_id": "T1021.002",
+            "red_action": "Pushed ransomware payload to all domain workstations via Group Policy Object (GPO) abuse.",
+            "rationale": "Maximizes blast radius across entire domain simultaneously.",
+            "target": "dc01.corp.local",
+            "base_prob": 0.60,
+            "blue_action": "AD Sentinel Alert: Unauthorized GPO modification detected on Domain Controller.",
+            "blue_detect_prob": 0.95
+        },
+        {
+            "stage": "Impact & Encryption",
+            "tactic": "Impact",
+            "technique_id": "T1486",
+            "red_action": "Executed multi-threaded AES-256 file encryption and deleted volume shadow backups.",
+            "rationale": "Render system data inaccessible and drop ransom note README_DECRYPT.txt.",
+            "target": "all-domain-hosts",
+            "base_prob": 0.90,
+            "blue_action": "SOC Automated Response: Triggered emergency network segment isolation & restored from immutable backups.",
+            "blue_detect_prob": 0.99
+        }
+    ]
+}
+
+def run_simulation(scenario_type: str, difficulty: str) -> dict:
+    # Fallback to Phishing if scenario not found
+    template = SCENARIO_TEMPLATES.get(scenario_type, SCENARIO_TEMPLATES["Phishing campaign"])
+    
+    # Difficulty multiplier adjustment
+    diff_multipliers = {
+        "Beginner": {"red_prob": -0.15, "blue_detect": +0.15, "time_scale": 0.7},
+        "Intermediate": {"red_prob": 0.0, "blue_detect": 0.0, "time_scale": 1.0},
+        "Advanced": {"red_prob": +0.15, "blue_detect": -0.15, "time_scale": 1.4},
+        "Custom": {"red_prob": +0.05, "blue_detect": -0.05, "time_scale": 1.1}
+    }
+    mods = diff_multipliers.get(difficulty, diff_multipliers["Intermediate"])
+
+    steps = []
+    all_logs = []
+    total_detected = 0
+    total_missed = 0
+    total_time_detect = 0
+    total_time_respond = 0
+    
+    # Network nodes tracking
+    nodes = [
+        {"id": "fw-01", "name": "Perimeter Firewall", "type": "Firewall", "status": "Normal", "ip": "10.0.0.1"},
+        {"id": "webapp-01", "name": "Web Application", "type": "Server", "status": "Normal", "ip": "10.0.1.50"},
+        {"id": "workstation-hr", "name": "HR Workstation", "type": "Workstation", "status": "Normal", "ip": "10.0.2.105"},
+        {"id": "fileserver-01", "name": "Corporate File Server", "type": "Server", "status": "Normal", "ip": "10.0.1.10"},
+        {"id": "dc01", "name": "Primary Domain Controller", "type": "Domain Controller", "status": "Normal", "ip": "10.0.1.2"}
+    ]
+
+    for idx, item in enumerate(template, start=1):
+        # Calculate success probability
+        success_prob = min(0.99, max(0.1, item["base_prob"] + mods["red_prob"]))
+        is_successful = random.random() < success_prob
+        
+        # Calculate Blue Team detection
+        detect_prob = min(0.99, max(0.1, item["blue_detect_prob"] + mods["blue_detect"]))
+        is_detected = random.random() < detect_prob
+        
+        if is_detected:
+            total_detected += 1
+        else:
+            total_missed += 1
+
+        ttd = round(random.uniform(5.0, 45.0) * mods["time_scale"], 1)
+        ttr = round(ttd + random.uniform(10.0, 60.0) * mods["time_scale"], 1)
+        total_time_detect += ttd
+        total_time_respond += ttr
+
+        technique_info = MITRE_ATTACK_DB.get(item["technique_id"], {
+            "id": item["technique_id"],
+            "name": item["stage"],
+            "tactic": item["tactic"],
+            "description": "Simulated attack technique",
+            "detection_strategy": "Monitor system telemetry.",
+            "doc_url": "https://attack.mitre.org/"
+        })
+
+        step_data = {
+            "step_id": idx,
+            "stage": item["stage"],
+            "tactic": item["tactic"],
+            "technique_id": item["technique_id"],
+            "technique_name": technique_info["name"],
+            "red_team_action": item["red_action"],
+            "red_team_rationale": item["rationale"],
+            "success_probability": round(success_prob * 100, 1),
+            "is_successful": is_successful,
+            "blue_team_action": item["blue_action"],
+            "blue_team_detected": is_detected,
+            "detection_confidence": round(detect_prob * 100, 1) if is_detected else round(random.uniform(20.0, 45.0), 1),
+            "time_to_detect_sec": ttd if is_detected else 0.0,
+            "time_to_respond_sec": ttr if is_detected else 0.0,
+            "target_node": item["target"],
+            "severity": "Critical" if "Exfiltration" in item["tactic"] or "Impact" in item["tactic"] else ("High" if is_detected else "Medium"),
+            "learning_notes": {
+                "beginner_explanation": f"In this step, the attacker attempts {technique_info['name']} to gain control over {item['target']}.",
+                "why_it_matters": f"If successful, this allows adversaries to proceed further into the network via {item['tactic']}.",
+                "best_practices": technique_info["detection_strategy"],
+                "doc_url": technique_info["doc_url"]
+            },
+            "ai_commentary": f"Red Team AI deployed {item['technique_id']}. SOC AI detected threat with {round(detect_prob*100)}% confidence and initiated defensive response." if is_detected else f"Red Team AI stealthily performed {item['technique_id']}. SOC sensors missed anomaly under current threshold."
+        }
+
+        # Generate realistic logs
+        step_logs = generate_step_logs(step_data)
+        step_data["logs_generated"] = step_logs
+        all_logs.extend(step_logs)
+
+        # Update node status
+        for node in nodes:
+            if node["name"] in item["target"] or node["id"] in item["target"] or "workstation" in item["target"]:
+                if is_detected:
+                    node["status"] = "Isolated"
+                elif is_successful:
+                    node["status"] = "Compromised"
+                else:
+                    node["status"] = "Targeted"
+
+        steps.append(step_data)
+
+    total_steps = len(steps)
+    detection_rate = round((total_detected / total_steps) * 100, 1) if total_steps > 0 else 0.0
+    avg_ttd = round(total_time_detect / total_detected, 1) if total_detected > 0 else 0.0
+    avg_ttr = round(total_time_respond / total_detected, 1) if total_detected > 0 else 0.0
+    
+    # Calculate overall risk score (10.0 scale)
+    base_risk = 7.5 if scenario_type in ["Ransomware simulation", "Data exfiltration"] else 5.5
+    overall_risk_score = round(max(1.0, min(9.9, base_risk + (total_missed * 1.2) - (detection_rate * 0.03))), 1)
+
+    mitre_summary = []
+    for s in steps:
+        t_info = MITRE_ATTACK_DB.get(s["technique_id"], {})
+        mitre_summary.append({
+            "technique_id": s["technique_id"],
+            "technique_name": s["technique_name"],
+            "tactic": s["tactic"],
+            "description": t_info.get("description", ""),
+            "detection_status": "Detected" if s["blue_team_detected"] else "Missed"
+        })
+
+    return {
+        "title": f"Simulated {scenario_type} - {difficulty} Level",
+        "scenario_type": scenario_type,
+        "difficulty": difficulty,
+        "overall_risk_score": overall_risk_score,
+        "time_to_detect_seconds": avg_ttd,
+        "time_to_respond_seconds": avg_ttr,
+        "detection_rate_pct": detection_rate,
+        "total_steps": total_steps,
+        "detected_steps": total_detected,
+        "missed_steps": total_missed,
+        "steps": steps,
+        "network_nodes": nodes,
+        "mitre_summary": mitre_summary,
+        "logs": all_logs
+    }
