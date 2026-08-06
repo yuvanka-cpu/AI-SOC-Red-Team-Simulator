@@ -116,6 +116,7 @@ Instead of only reading theory, users can visualize how attacks happen, how SOC 
 
 ```bash
 
+
 ## 🚀 Future Improvements
 
 - Machine Learning threat detection
