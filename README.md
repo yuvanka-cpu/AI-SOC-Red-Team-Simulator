@@ -1,6 +1,14 @@
-# AI SOC vs Red Team Simulator
+# 🛡️ AI SOC vs Red Team Simulator
+
+**AI-powered cybersecurity simulation platform for learning Red Team attacks and SOC (Blue Team) defense in a safe educational environment.**
 
 An educational cybersecurity simulation platform where an AI Red Team and an AI Blue Team (SOC) compete in a safe, simulated environment. **No real attacks are performed. All attack events, telemetry, and detections are 100% synthetic for learning purposes.**
+
+## 🎥 Project Demo
+
+📹 **Watch the demo here:**
+
+[▶️ AI SOC vs Red Team Simulator Demo](https://drive.google.com/file/d/1TBAjk_vGazG-SokyjZg1-YBz1kCD5VfO/view?usp=sharing)
 
 ## 🛡️ Key Features
 
@@ -18,12 +26,52 @@ An educational cybersecurity simulation platform where an AI Red Team and an AI 
   - **Leaderboard**: Analyst rankings for threat mitigation.
   - **Interactive Network Topology**: Visual diagram showing enterprise node states (Normal, Targeted, Compromised, Isolated).
 
+# 🛠 Technologies Used
+
+## Frontend
+- React
+- TypeScript
+- Tailwind CSS
+- Vite
+
+## Backend
+- Node.js
+- Express.js
+
+## Other
+- MITRE ATT&CK Framework
+- AI Simulation Logic
+- REST APIs
+
+
 ## 🚀 Stack
 
 - **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS + Lucide Icons + Recharts
 - **Backend**: Python FastAPI + SQLAlchemy + Pydantic + PyJWT
 - **Database**: SQLite (built-in) / PostgreSQL compatible
 - **Containerization**: Docker & Docker Compose
+
+
+## 🎯 Skills Demonstrated
+
+- Cybersecurity Fundamentals
+- MITRE ATT&CK Framework
+- Security Operations Center (SOC)
+- Threat Detection
+- Incident Response
+- SIEM Concepts
+- Full Stack Development
+- React
+- FastAPI
+- REST APIs
+- Authentication (JWT)
+
+
+## 💡 Why I Built This
+
+This project was built to help cybersecurity students understand both attacker and defender perspectives through an interactive AI-powered simulation.
+
+Instead of only reading theory, users can visualize how attacks happen, how SOC teams detect them, and how incidents are investigated.
 
 ## 🛠️ Quickstart
 
@@ -50,5 +98,27 @@ An educational cybersecurity simulation platform where an AI Red Team and an AI 
 ### Running with Docker Compose:
 
 ```bash
+
+## 🚀 Future Improvements
+
+- Machine Learning threat detection
+- Real-time WebSocket logs
+- Cloud deployment
+- Multi-user SOC environment
+- Threat Intelligence API integration
+- Dark/Light theme
+
+## 👩‍💻 Author
+
+**Yuvanka M**
+
+Computer Science Engineering (Cybersecurity)
+
+GitHub: https://github.com/yuvanka-cpu
+
+## 📄 License
+
+This project is intended for educational purposes only.
+
 docker-compose up --build
 ```
