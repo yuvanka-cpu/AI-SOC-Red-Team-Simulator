@@ -10,6 +10,23 @@ An educational cybersecurity simulation platform where an AI Red Team and an AI 
 
 [▶️ AI SOC vs Red Team Simulator Demo](https://drive.google.com/file/d/1TBAjk_vGazG-SokyjZg1-YBz1kCD5VfO/view?usp=sharing)
 
+## 📸 Project Screenshots
+
+### Dashboard
+![Dashboard](screenshots/Dashboard.png)
+
+### AI Red Team Panel
+![Red Team](screenshots/Red-team.png)
+
+### AI SOC Panel
+![SOC Panel](screenshots/AI-SOC.png)
+
+### Incident Report
+![Incident Report](screenshots/Incident-report.png)
+
+### Simulation
+![Simulation](screenshots/Simulation.png)
+
 ## 🛡️ Key Features
 
 - **10 Core Pages**:
