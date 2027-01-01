@@ -18,11 +18,11 @@ const AuthContext = createContext<AuthContextType>({
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('sim_user');
-    return saved ? JSON.parse(saved) : { id: 1, username: 'Analyst_Alpha', email: 'soc@corp.local', role: 'Security Analyst' };
+    return saved ? JSON.parse(saved) : null;
   });
 
   const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem('sim_token') || 'demo-jwt-token-123';
+    return localStorage.getItem('sim_token');
   });
 
   const login = (newToken: string, newUser: User) => {
