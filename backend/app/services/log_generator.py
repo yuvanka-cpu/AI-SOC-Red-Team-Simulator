@@ -14,7 +14,7 @@ def generate_step_logs(step_info: dict) -> list:
         "timestamp": (base_time + timedelta(seconds=1)).isoformat() + "Z",
         "log_type": "Endpoint",
         "source": target_node,
-        "event_id": 4688 if "Execution" in step_info.get("tactic", "") else 4624,
+        "event_id": 4688,
         "severity": "High" if is_detected else "Medium",
         "message": f"Process Created: cmd.exe /c {step_info.get('red_team_action')} | User: SYSTEM | Parent: explorer.exe",
         "raw_json": {
@@ -46,7 +46,7 @@ def generate_step_logs(step_info: dict) -> list:
         "timestamp": (base_time + timedelta(seconds=3)).isoformat() + "Z",
         "log_type": "Auth",
         "source": "dc01.corp.local",
-        "event_id": 4625 if "Password" in step_info.get("red_team_action", "") else 4624,
+        "event_id": 4625,
         "severity": "Medium",
         "message": f"An account failed to log on. Subject: User=j.doe Workstation={target_node} Status=0xC000006D",
         "raw_json": {
