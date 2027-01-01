@@ -8,7 +8,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Reconnaissance",
             "tactic": "Reconnaissance",
-            "technique_id": "T1566.001",
+            "technique_id": "T1589",
             "red_action": "OSINT scraping of corporate directory & crafting spearphishing payload disguised as HR invoice.",
             "rationale": "Targeting HR personnel yields initial foothold without triggering endpoint network alarms.",
             "target": "workstation-hr.corp.local",
@@ -66,7 +66,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Reconnaissance",
             "tactic": "Reconnaissance",
-            "technique_id": "T1110.003",
+            "technique_id": "T1589",
             "red_action": "Enumerated public O365 / VPN endpoints to generate valid corporate username list.",
             "rationale": "High-density username harvesting enables low-frequency spraying without triggering lockouts.",
             "target": "vpn-gateway.corp.com",
@@ -99,7 +99,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Discovery",
             "tactic": "Discovery",
-            "technique_id": "T1059.001",
+            "technique_id": "T1069.002",
             "red_action": "Queried Active Directory for Domain Admins and high-value servers using PowerView.",
             "rationale": "Map network topology and identify critical Domain Controllers.",
             "target": "dc01.corp.local",
@@ -108,9 +108,9 @@ SCENARIO_TEMPLATES = {
             "blue_detect_prob": 0.88
         },
         {
-            "stage": "Containment & Response",
-            "tactic": "Defense Evasion",
-            "technique_id": "T1078",
+            "stage": "Defense Impairment",
+            "tactic": "Defense Impairment",
+            "technique_id": "T1685.005",
             "red_action": "Attempted to erase Windows Event logs to cover tracks.",
             "rationale": "Delay SOC forensic investigation and obscure lateral movement path.",
             "target": "workstation-01.corp.local",
@@ -124,7 +124,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Reconnaissance",
             "tactic": "Reconnaissance",
-            "technique_id": "T1190",
+            "technique_id": "T1595",
             "red_action": "Automated dir-busting and OWASP ZAP scan on customer portal application.",
             "rationale": "Identify unpatched API endpoints and input validation flaws.",
             "target": "webapp.corp.com",
@@ -183,7 +183,7 @@ SCENARIO_TEMPLATES = {
             "stage": "Privilege Escalation",
             "tactic": "Privilege Escalation",
             "technique_id": "T1068",
-            "red_action": "Exploited local kernel vulnerability (PrintNightmare) to escalate to SYSTEM.",
+            "red_action": "Exploited Print Spooler vulnerability (PrintNightmare) to escalate to SYSTEM.",
             "rationale": "SYSTEM privileges required to disable Volume Shadow Copies and local EDR service.",
             "target": "workstation-finance.corp.local",
             "base_prob": 0.75,
@@ -239,7 +239,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Collection",
             "tactic": "Collection",
-            "technique_id": "T1078",
+            "technique_id": "T1039",
             "red_action": "Used the stolen administrator account to copy restricted payroll folders.",
             "rationale": "The file server trusts the administrator account.",
             "target": "fileserver-01.corp.local",
@@ -251,7 +251,7 @@ SCENARIO_TEMPLATES = {
             "stage": "Exfiltration",
             "tactic": "Exfiltration",
             "technique_id": "T1048.003",
-            "red_action": "Uploaded the copied files to a personal server outside the company.",
+            "red_action": "Uploaded the copied files over plain FTP, with no encryption, to a personal server.",
             "rationale": "The data keeps its value after the employee loses access.",
             "target": "c2-external-server.com",
             "base_prob": 0.60,
@@ -331,7 +331,7 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Collection",
             "tactic": "Collection",
-            "technique_id": "T1078",
+            "technique_id": "T1560.001",
             "red_action": "Used a service account to stage customer records in an archive.",
             "rationale": "One archive is quicker to move than thousands of files.",
             "target": "fileserver-01.corp.local",
@@ -342,12 +342,12 @@ SCENARIO_TEMPLATES = {
         {
             "stage": "Exfiltration",
             "tactic": "Exfiltration",
-            "technique_id": "T1048.003",
-            "red_action": "Sent the archive out in small pieces over DNS and HTTPS.",
-            "rationale": "Small transfers can stay under alert limits.",
+            "technique_id": "T1048.002",
+            "red_action": "Sent the archive out over HTTPS to a server the attacker controls.",
+            "rationale": "Encryption hides the content from anyone watching the network.",
             "target": "c2-external-server.com",
             "base_prob": 0.65,
-            "blue_action": "DNS analytics flagged many long queries to one domain.",
+            "blue_action": "Data loss prevention flagged a large HTTPS upload to an unknown server.",
             "blue_detect_prob": 0.75
         }
     ],
@@ -386,9 +386,9 @@ SCENARIO_TEMPLATES = {
             "blue_detect_prob": 0.65
         },
         {
-            "stage": "Privilege Escalation",
-            "tactic": "Privilege Escalation",
-            "technique_id": "T1068",
+            "stage": "Lateral Movement",
+            "tactic": "Lateral Movement",
+            "technique_id": "T1210",
             "red_action": "Exploited the Netlogon flaw ZeroLogon against the domain controller.",
             "rationale": "Domain administrator rights control the whole network.",
             "target": "dc01.corp.local",
@@ -455,6 +455,7 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
             "tactic": item["tactic"],
             "description": "Simulated attack technique",
             "detection_strategy": "Monitor system telemetry.",
+            "prevention": "No advice recorded.",
             "doc_url": "https://attack.mitre.org/"
         })
 
@@ -478,7 +479,7 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
             "learning_notes": {
                 "beginner_explanation": f"In this step, the attacker attempts {technique_info['name']} to gain control over {item['target']}.",
                 "why_it_matters": f"If successful, this allows adversaries to proceed further into the network via {item['tactic']}.",
-                "best_practices": technique_info["detection_strategy"],
+                "best_practices": f"To stop it: {technique_info['prevention']} To spot it: {technique_info['detection_strategy']}",
                 "doc_url": technique_info["doc_url"]
             },
             "ai_commentary": f"Red Team AI deployed {item['technique_id']}. SOC AI detected threat with {round(detect_prob*100)}% confidence and initiated defensive response." if is_detected else f"Red Team AI stealthily performed {item['technique_id']}. SOC sensors missed anomaly under current threshold."
