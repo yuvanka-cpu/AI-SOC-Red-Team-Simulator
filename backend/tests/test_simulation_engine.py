@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 from app.services import simulation_engine as engine
 
 
@@ -26,3 +29,14 @@ def test_average_times_are_zero_when_nothing_is_detected(monkeypatch):
     result = run(monkeypatch, "Phishing campaign", 0.999)
     assert result["detected_steps"] == 0
     assert result["time_to_detect_seconds"] == 0
+
+
+def test_every_scenario_on_the_menu_has_its_own_steps():
+    # An unknown name silently runs Phishing, so the menu and the engine must match.
+    page = Path(__file__).parents[2] / "frontend/src/pages/NewSimulationPage.tsx"
+    menu = re.findall(r"title: '([^']+)'", page.read_text())
+    assert len(menu) == 8
+    for name in menu:
+        assert name in engine.SCENARIO_TEMPLATES, name
+        for step in engine.SCENARIO_TEMPLATES[name]:
+            assert step["technique_id"] in engine.MITRE_ATTACK_DB, step["technique_id"]

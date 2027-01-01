@@ -212,6 +212,190 @@ SCENARIO_TEMPLATES = {
             "blue_action": "SOC Automated Response: Triggered emergency network segment isolation & restored from immutable backups.",
             "blue_detect_prob": 0.99
         }
+    ],
+    "Insider threat": [
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1078",
+            "red_action": "A disgruntled employee signed in after hours with their own valid account.",
+            "rationale": "A real account does not look like an intruder.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.95,
+            "blue_action": "User behaviour analytics flagged a sign-in at an unusual hour.",
+            "blue_detect_prob": 0.35
+        },
+        {
+            "stage": "Credential Access",
+            "tactic": "Credential Access",
+            "technique_id": "T1003.001",
+            "red_action": "Read stored credentials from workstation memory to get an administrator account.",
+            "rationale": "Administrator access opens data the employee is not allowed to see.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.65,
+            "blue_action": "EDR alert: an unexpected process read LSASS memory.",
+            "blue_detect_prob": 0.80
+        },
+        {
+            "stage": "Collection",
+            "tactic": "Collection",
+            "technique_id": "T1078",
+            "red_action": "Used the stolen administrator account to copy restricted payroll folders.",
+            "rationale": "The file server trusts the administrator account.",
+            "target": "fileserver-01.corp.local",
+            "base_prob": 0.80,
+            "blue_action": "File audit alert: one account opened many restricted files.",
+            "blue_detect_prob": 0.60
+        },
+        {
+            "stage": "Exfiltration",
+            "tactic": "Exfiltration",
+            "technique_id": "T1048.003",
+            "red_action": "Uploaded the copied files to a personal server outside the company.",
+            "rationale": "The data keeps its value after the employee loses access.",
+            "target": "c2-external-server.com",
+            "base_prob": 0.60,
+            "blue_action": "Data loss prevention blocked a large upload to an unknown server.",
+            "blue_detect_prob": 0.75
+        }
+    ],
+    "Lateral movement": [
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1078",
+            "red_action": "Signed in to the HR workstation with a stolen password.",
+            "rationale": "One workstation is a starting point inside the network.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.85,
+            "blue_action": "Identity alert: sign-in from an unfamiliar device.",
+            "blue_detect_prob": 0.50
+        },
+        {
+            "stage": "Credential Access",
+            "tactic": "Credential Access",
+            "technique_id": "T1003.001",
+            "red_action": "Collected password hashes from workstation memory.",
+            "rationale": "A hash can be used to sign in without knowing the password.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.70,
+            "blue_action": "EDR alert: an unexpected process read LSASS memory.",
+            "blue_detect_prob": 0.80
+        },
+        {
+            "stage": "Lateral Movement",
+            "tactic": "Lateral Movement",
+            "technique_id": "T1021.002",
+            "red_action": "Used Pass-the-Hash to open an administrative share on the file server.",
+            "rationale": "Admin shares allow remote access to other machines.",
+            "target": "fileserver-01.corp.local",
+            "base_prob": 0.65,
+            "blue_action": "Network alert: NTLM sign-in from a workstation to an admin share.",
+            "blue_detect_prob": 0.70
+        },
+        {
+            "stage": "Lateral Movement",
+            "tactic": "Lateral Movement",
+            "technique_id": "T1021.002",
+            "red_action": "Moved from the file server to the domain controller over SMB.",
+            "rationale": "Control of the domain controller means control of every account.",
+            "target": "dc01.corp.local",
+            "base_prob": 0.50,
+            "blue_action": "Domain controller alert: unexpected administrative share access.",
+            "blue_detect_prob": 0.90
+        }
+    ],
+    "Data exfiltration": [
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1190",
+            "red_action": "Exploited a flaw in the customer web application.",
+            "rationale": "The web application can reach the customer database.",
+            "target": "webapp-server-01.corp.local",
+            "base_prob": 0.75,
+            "blue_action": "Web application firewall alert: suspicious request pattern.",
+            "blue_detect_prob": 0.65
+        },
+        {
+            "stage": "Execution",
+            "tactic": "Execution",
+            "technique_id": "T1059.001",
+            "red_action": "Ran a PowerShell script to search for customer records.",
+            "rationale": "A built-in tool avoids installing anything new.",
+            "target": "webapp-server-01.corp.local",
+            "base_prob": 0.70,
+            "blue_action": "Script Block Logging flagged an unusual PowerShell command.",
+            "blue_detect_prob": 0.80
+        },
+        {
+            "stage": "Collection",
+            "tactic": "Collection",
+            "technique_id": "T1078",
+            "red_action": "Used a service account to stage customer records in an archive.",
+            "rationale": "One archive is quicker to move than thousands of files.",
+            "target": "fileserver-01.corp.local",
+            "base_prob": 0.75,
+            "blue_action": "File audit alert: a service account created a large archive.",
+            "blue_detect_prob": 0.55
+        },
+        {
+            "stage": "Exfiltration",
+            "tactic": "Exfiltration",
+            "technique_id": "T1048.003",
+            "red_action": "Sent the archive out in small pieces over DNS and HTTPS.",
+            "rationale": "Small transfers can stay under alert limits.",
+            "target": "c2-external-server.com",
+            "base_prob": 0.65,
+            "blue_action": "DNS analytics flagged many long queries to one domain.",
+            "blue_detect_prob": 0.75
+        }
+    ],
+    "Privilege escalation": [
+        {
+            "stage": "Initial Access",
+            "tactic": "Initial Access",
+            "technique_id": "T1078",
+            "red_action": "Signed in with a stolen standard user account.",
+            "rationale": "A normal account draws little attention.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.85,
+            "blue_action": "Identity alert: sign-in from an unfamiliar device.",
+            "blue_detect_prob": 0.40
+        },
+        {
+            "stage": "Privilege Escalation",
+            "tactic": "Privilege Escalation",
+            "technique_id": "T1068",
+            "red_action": "Exploited the print service flaw PrintNightmare to gain SYSTEM rights.",
+            "rationale": "SYSTEM rights give full control of the workstation.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.70,
+            "blue_action": "EDR alert: the print service started an elevated command shell.",
+            "blue_detect_prob": 0.85
+        },
+        {
+            "stage": "Persistence",
+            "tactic": "Persistence",
+            "technique_id": "T1547.001",
+            "red_action": "Added a registry run key so the access survives a restart.",
+            "rationale": "The attacker does not want to repeat the break-in.",
+            "target": "workstation-hr.corp.local",
+            "base_prob": 0.80,
+            "blue_action": "Registry monitoring flagged a new startup entry.",
+            "blue_detect_prob": 0.65
+        },
+        {
+            "stage": "Privilege Escalation",
+            "tactic": "Privilege Escalation",
+            "technique_id": "T1068",
+            "red_action": "Exploited the Netlogon flaw ZeroLogon against the domain controller.",
+            "rationale": "Domain administrator rights control the whole network.",
+            "target": "dc01.corp.local",
+            "base_prob": 0.45,
+            "blue_action": "Domain controller alert: abnormal Netlogon authentication attempts.",
+            "blue_detect_prob": 0.90
+        }
     ]
 }
 
