@@ -1,65 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trophy, ShieldCheck, Clock, Award, Medal } from 'lucide-react';
 import { LeaderboardEntry } from '../types';
 
 export const LeaderboardPage: React.FC = () => {
-  const leaderboardData: LeaderboardEntry[] = [
-    {
-      rank: 1,
-      id: 101,
-      user_name: 'Analyst_CyberGuard',
-      scenario_type: 'Ransomware simulation',
-      difficulty: 'Advanced',
-      detection_rate_pct: 95.0,
-      overall_risk_score: 2.1,
-      time_to_respond_seconds: 14.2,
-      created_at: new Date().toISOString()
-    },
-    {
-      rank: 2,
-      id: 102,
-      user_name: 'SOC_Lead_Alpha',
-      scenario_type: 'Phishing campaign',
-      difficulty: 'Intermediate',
-      detection_rate_pct: 90.0,
-      overall_risk_score: 3.0,
-      time_to_respond_seconds: 18.5,
-      created_at: new Date().toISOString()
-    },
-    {
-      rank: 3,
-      id: 103,
-      user_name: 'ThreatHunter_99',
-      scenario_type: 'Password spraying',
-      difficulty: 'Advanced',
-      detection_rate_pct: 88.0,
-      overall_risk_score: 3.4,
-      time_to_respond_seconds: 22.0,
-      created_at: new Date().toISOString()
-    },
-    {
-      rank: 4,
-      id: 104,
-      user_name: 'Analyst_Jane',
-      scenario_type: 'Web application attack',
-      difficulty: 'Intermediate',
-      detection_rate_pct: 85.0,
-      overall_risk_score: 3.9,
-      time_to_respond_seconds: 24.8,
-      created_at: new Date().toISOString()
-    },
-    {
-      rank: 5,
-      id: 105,
-      user_name: 'SecOps_Pro',
-      scenario_type: 'Data exfiltration',
-      difficulty: 'Beginner',
-      detection_rate_pct: 80.0,
-      overall_risk_score: 4.2,
-      time_to_respond_seconds: 29.1,
-      created_at: new Date().toISOString()
-    }
-  ];
+  const [rows, setRows] = useState<LeaderboardEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/leaderboard')
+      .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+      .then(setRows)
+      .catch(() => setFailed(true));
+  }, []);
 
   const getRankBadge = (rank: number) => {
     switch (rank) {
@@ -82,6 +34,9 @@ export const LeaderboardPage: React.FC = () => {
         </p>
       </div>
 
+      {failed && <p role="alert" className="text-xs text-red-400">Cannot load the leaderboard. Check that the backend is running.</p>}
+      {rows?.length === 0 && <p className="text-xs text-slate-400">No results yet. Run a simulation to get on the board.</p>}
+
       <div className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
@@ -96,7 +51,7 @@ export const LeaderboardPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800 text-slate-200">
-            {leaderboardData.map((row) => (
+            {(rows ?? []).map((row) => (
               <tr key={row.id} className="hover:bg-slate-900/40 transition">
                 <td className="p-4 font-bold flex items-center space-x-1">{getRankBadge(row.rank)}</td>
                 <td className="p-4 font-semibold text-slate-100">{row.user_name}</td>

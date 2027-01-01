@@ -260,8 +260,10 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
 
         ttd = round(random.uniform(5.0, 45.0) * mods["time_scale"], 1)
         ttr = round(ttd + random.uniform(10.0, 60.0) * mods["time_scale"], 1)
-        total_time_detect += ttd
-        total_time_respond += ttr
+        # Only detected steps count, because the averages divide by total_detected.
+        if is_detected:
+            total_time_detect += ttd
+            total_time_respond += ttr
 
         technique_info = MITRE_ATTACK_DB.get(item["technique_id"], {
             "id": item["technique_id"],
@@ -305,7 +307,13 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
 
         # Update node status
         for node in nodes:
-            if node["name"] in item["target"] or node["id"] in item["target"] or "workstation" in item["target"]:
+            host = item["target"].split(".")[0]
+            hit = (
+                host == node["id"]
+                or (node["id"] == "webapp-01" and host.startswith("webapp"))
+                or (host == "all-domain-hosts" and node["type"] != "Firewall")
+            )
+            if hit:
                 if is_detected:
                     node["status"] = "Isolated"
                 elif is_successful:
