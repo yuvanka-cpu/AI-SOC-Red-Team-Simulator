@@ -15,12 +15,14 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { useSimulation } from '../context/SimulationContext';
-import { SimulationData } from '../types';
+import { useAuth } from '../context/AuthContext';
 
 export const NewSimulationPage: React.FC = () => {
   const [selectedScenario, setSelectedScenario] = useState('Phishing campaign');
   const [selectedDifficulty, setSelectedDifficulty] = useState('Intermediate');
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { token, logout } = useAuth();
 
   const { setCurrentSimulation, setIsRunning } = useSimulation();
   const navigate = useNavigate();
@@ -44,79 +46,37 @@ export const NewSimulationPage: React.FC = () => {
   ];
 
   const handleLaunch = async () => {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
     setIsLoading(true);
     setIsRunning(true);
+    setError('');
 
     try {
       const response = await fetch('/api/simulations/run', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           scenario_type: selectedScenario,
           difficulty: selectedDifficulty
         })
       });
 
-      let data: SimulationData;
-      if (response.ok) {
-        data = await response.json();
-      } else {
-        // Fallback mock run
-        data = {
-          title: `Simulated ${selectedScenario} - ${selectedDifficulty}`,
-          scenario_type: selectedScenario,
-          difficulty: selectedDifficulty,
-          overall_risk_score: 5.8,
-          time_to_detect_seconds: 14.5,
-          time_to_respond_seconds: 32.0,
-          detection_rate_pct: 75.0,
-          total_steps: 4,
-          detected_steps: 3,
-          missed_steps: 1,
-          steps: [
-            {
-              step_id: 1,
-              stage: 'Initial Access',
-              tactic: 'Initial Access',
-              technique_id: 'T1566.001',
-              technique_name: 'Spearphishing Attachment',
-              red_team_action: 'Sent malicious invoice.docm attachment to HR staff.',
-              red_team_rationale: 'Targeting human vector to gain unauthenticated initial access.',
-              success_probability: 80,
-              is_successful: true,
-              blue_team_action: 'Email Gateway SPF/DKIM verification flagged external domain.',
-              blue_team_detected: true,
-              detection_confidence: 88,
-              time_to_detect_sec: 12.0,
-              time_to_respond_sec: 25.0,
-              target_node: 'workstation-hr.corp.local',
-              severity: 'High',
-              logs_generated: [],
-              learning_notes: {
-                beginner_explanation: 'Attacker sends an email with a malicious attached file.',
-                why_it_matters: 'Enables initial entry into the internal network.',
-                best_practices: 'Use email filtering and user security training.',
-                doc_url: 'https://attack.mitre.org/techniques/T1566/001/'
-              },
-              ai_commentary: 'Red Team launched spearphishing. SOC Email Gateway generated anomaly alert.'
-            }
-          ],
-          network_nodes: [
-            { id: 'fw-01', name: 'Perimeter Firewall', type: 'Firewall', status: 'Normal', ip: '10.0.0.1' },
-            { id: 'workstation-hr', name: 'HR Workstation', type: 'Workstation', status: 'Isolated', ip: '10.0.2.105' }
-          ],
-          mitre_summary: [
-            { technique_id: 'T1566.001', technique_name: 'Spearphishing Attachment', tactic: 'Initial Access', description: 'Malicious attachment', detection_status: 'Detected' }
-          ],
-          logs: []
-        };
+      if (response.status === 401) {
+        logout();
+        navigate('/login');
+        return;
       }
+      if (!response.ok) throw new Error(`The backend answered ${response.status}.`);
 
-      setCurrentSimulation(data);
-      setIsLoading(false);
+      setCurrentSimulation(await response.json());
       navigate('/red-team');
-    } catch (err) {
-      console.error(err);
+    } catch (failure) {
+      console.error(failure);
+      setError('The simulation did not run. Check that the backend is running on port 8000.');
+    } finally {
       setIsLoading(false);
     }
   };
@@ -204,6 +164,8 @@ export const NewSimulationPage: React.FC = () => {
           })}
         </div>
       </div>
+
+      {error && <p role="alert" className="text-xs text-red-400 text-right">{error}</p>}
 
       {/* Launch Action */}
       <div className="pt-4 flex justify-end">

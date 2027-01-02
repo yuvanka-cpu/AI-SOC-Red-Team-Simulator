@@ -5,22 +5,43 @@ import { useNavigate } from 'react-router-dom';
 
 export const LoginRegisterPage: React.FC = () => {
   const [isLogin, setIsLogin] = useState(true);
-  const [username, setUsername] = useState('Analyst_Alpha');
-  const [email, setEmail] = useState('soc@corp.local');
-  const [password, setPassword] = useState('password123');
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    login('mock-jwt-token-2026', {
-      id: 1,
-      username: username || 'Analyst_Alpha',
-      email: email || 'soc@corp.local',
-      role: 'Security Analyst'
-    });
-    navigate('/');
+    setError('');
+    try {
+      if (!isLogin) {
+        const registered = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, email, password })
+        });
+        if (!registered.ok) throw await registered.json();
+      }
+      // The login route takes form fields, not JSON.
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        body: new URLSearchParams({ username, password })
+      });
+      const body = await response.json();
+      if (!response.ok) throw body;
+      login(body.access_token, body.user);
+      navigate('/');
+    } catch (failure: any) {
+      // detail is text for our own errors and a list for validation errors.
+      const detail = failure?.detail;
+      setError(
+        typeof detail === 'string' ? detail
+          : detail?.[0]?.msg ?? 'Cannot reach the backend. Is it running on port 8000?'
+      );
+    }
   };
 
   return (
@@ -49,7 +70,7 @@ export const LoginRegisterPage: React.FC = () => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-                placeholder="Analyst_Alpha"
+                placeholder="Username"
               />
             </div>
           </div>
@@ -65,7 +86,7 @@ export const LoginRegisterPage: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-                  placeholder="soc@corp.local"
+                  placeholder="you@example.com"
                 />
               </div>
             </div>
@@ -86,6 +107,8 @@ export const LoginRegisterPage: React.FC = () => {
             </div>
           </div>
 
+          {error && <p role="alert" className="text-red-400">{error}</p>}
+
           <button
             type="submit"
             className="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 font-bold text-slate-950 text-sm transition-all shadow-neon-cyan flex items-center justify-center space-x-2 mt-2"
@@ -97,7 +120,7 @@ export const LoginRegisterPage: React.FC = () => {
 
         <div className="text-center">
           <button
-            onClick={() => setIsLogin(!isLogin)}
+            onClick={() => { setIsLogin(!isLogin); setError(''); }}
             className="text-xs text-cyan-400 hover:underline"
           >
             {isLogin ? "Don't have an account? Register" : "Already registered? Login"}

@@ -6,7 +6,7 @@ import { useSimulation } from '../context/SimulationContext';
 import { Link } from 'react-router-dom';
 
 export const Navbar: React.FC = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { currentSimulation, isRunning } = useSimulation();
   const [showNotifications, setShowNotifications] = useState(false);
@@ -96,13 +96,20 @@ export const Navbar: React.FC = () => {
 
         {/* User Info */}
         <div className="flex items-center space-x-2 pl-3 border-l border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400 font-bold text-xs">
-            {user?.username ? user.username.charAt(0).toUpperCase() : 'A'}
-          </div>
-          <div className="hidden sm:block text-left">
-            <div className="text-xs font-semibold text-slate-200">{user?.username || 'Analyst'}</div>
-            <div className="text-[10px] text-slate-400">{user?.role || 'SOC Lead'}</div>
-          </div>
+          {user ? (
+            <>
+              <div className="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-indigo-400 font-bold text-xs">
+                {user.username.charAt(0).toUpperCase()}
+              </div>
+              <div className="hidden sm:block text-left">
+                <div className="text-xs font-semibold text-slate-200">{user.username}</div>
+                <div className="text-[10px] text-slate-400">{user.role}</div>
+              </div>
+              <button onClick={logout} className="text-xs text-slate-400 hover:text-cyan-400">Sign out</button>
+            </>
+          ) : (
+            <Link to="/login" className="text-xs font-semibold text-cyan-400 hover:underline">Sign in</Link>
+          )}
         </div>
       </div>
     </nav>
