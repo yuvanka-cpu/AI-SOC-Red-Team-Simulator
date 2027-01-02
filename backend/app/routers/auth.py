@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from jose import JWTError, jwt
@@ -47,7 +48,7 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
 
 @router.post("/register", response_model=UserResponse)
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
-    db_user = db.query(User).filter((User.username == user_data.username) | (User.email == user_data.email)).first()
+    db_user = db.query(User).filter((func.trim(User.username) == user_data.username) | (User.email == user_data.email)).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Username or Email already registered")
     
@@ -65,8 +66,10 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.hashed_password):
+    # Compare trimmed names, so an account already saved with a stray space can still sign in.
+    matches = db.query(User).filter(func.trim(User.username) == form_data.username.strip()).all()
+    user = next((u for u in matches if verify_password(form_data.password, u.hashed_password)), None)
+    if not user:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     
     access_token = create_access_token(data={"sub": user.username})
