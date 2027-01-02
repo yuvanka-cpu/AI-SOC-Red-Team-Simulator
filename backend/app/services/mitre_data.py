@@ -148,5 +148,45 @@ MITRE_ATTACK_DB = {
         "doc_url": "https://attack.mitre.org/techniques/T1685/005/",
         "tactics": ["Defense Impairment"],
         "prevention": "Encrypt Sensitive Information, Remote Data Storage, Restrict File and Directory Permissions."
+    },
+    "T1039": {
+        "id": "T1039",
+        "name": "Data from Network Shared Drive",
+        "tactic": "Collection",
+        "description": "Adversaries search network shares for files of interest and collect them.",
+        "detection_strategy": "Watch for one account reading an unusual number of shared files.",
+        "doc_url": "https://attack.mitre.org/techniques/T1039/",
+        "tactics": ["Collection"],
+        "prevention": "MITRE says this is hard to block, so watch for it."
+    },
+    "T1560.001": {
+        "id": "T1560.001",
+        "name": "Archive via Utility",
+        "tactic": "Collection",
+        "description": "Adversaries compress or encrypt collected data before they send it out.",
+        "detection_strategy": "Watch for archive tools run by service accounts and for large new archives.",
+        "doc_url": "https://attack.mitre.org/techniques/T1560/001/",
+        "tactics": ["Collection"],
+        "prevention": "Audit."
+    },
+    "T1048.002": {
+        "id": "T1048.002",
+        "name": "Exfiltration Over Asymmetric Encrypted Non-C2 Protocol",
+        "tactic": "Exfiltration",
+        "description": "Adversaries steal data over an encrypted protocol such as HTTPS, to a server outside their control channel.",
+        "detection_strategy": "Watch for large uploads to unknown destinations.",
+        "doc_url": "https://attack.mitre.org/techniques/T1048/002/",
+        "tactics": ["Exfiltration"],
+        "prevention": "Data Loss Prevention, Filter Network Traffic, Network Intrusion Prevention, Network Segmentation."
+    },
+    "T1210": {
+        "id": "T1210",
+        "name": "Exploitation of Remote Services",
+        "tactic": "Lateral Movement",
+        "description": "Adversaries exploit a software flaw to get into other systems inside the network.",
+        "detection_strategy": "Watch domain controllers for abnormal authentication attempts.",
+        "doc_url": "https://attack.mitre.org/techniques/T1210/",
+        "tactics": ["Lateral Movement"],
+        "prevention": "Application Isolation and Sandboxing, Disable or Remove Feature or Program, Exploit Protection, Network Segmentation, Privileged Account Management, Threat Intelligence Program, Update Software, Vulnerability Scanning."
     }
 }

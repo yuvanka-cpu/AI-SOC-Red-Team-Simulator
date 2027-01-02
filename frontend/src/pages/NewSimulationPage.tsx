@@ -35,7 +35,7 @@ export const NewSimulationPage: React.FC = () => {
     { title: 'Ransomware simulation', icon: Lock, desc: 'Volume shadow copy deletion, elevated execution & AES encryption.' },
     { title: 'Lateral movement', icon: ArrowRightLeft, desc: 'Pass-the-Hash SMB share traversal across domain hosts.' },
     { title: 'Data exfiltration', icon: DownloadCloud, desc: 'Staging & exfiltrating customer PII database over HTTPS/DNS.' },
-    { title: 'Privilege escalation', icon: TrendingUp, desc: 'Exploiting local kernel service flaws (PrintNightmare/ZeroLogon).' }
+    { title: 'Privilege escalation', icon: TrendingUp, desc: 'Exploiting service flaws (PrintNightmare/ZeroLogon).' }
   ];
 
   const difficulties = [
