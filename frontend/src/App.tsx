@@ -36,6 +36,7 @@ export const App: React.FC = () => {
                 <main className="flex-1 p-6 overflow-y-auto">
                   <Routes>
                     <Route path="/login" element={<LoginRegisterPage />} />
+                    <Route path="/leaderboard" element={<LeaderboardPage />} />
                     <Route element={<RequireLogin />}>
                       <Route path="/" element={<DashboardPage />} />
                       <Route path="/new-simulation" element={<NewSimulationPage />} />
@@ -46,7 +47,6 @@ export const App: React.FC = () => {
                       <Route path="/live-logs" element={<LiveLogsPage />} />
                       <Route path="/incident-report" element={<IncidentReportPage />} />
                       <Route path="/learning-mode" element={<LearningModePage />} />
-                      <Route path="/leaderboard" element={<LeaderboardPage />} />
                     </Route>
                   </Routes>
                 </main>

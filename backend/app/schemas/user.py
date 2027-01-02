@@ -9,6 +9,14 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str
 
+    # Checked only at register, so accounts with an older short password can still sign in.
+    @field_validator("password")
+    @classmethod
+    def long_enough(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("Password must have at least 8 characters")
+        return value
+
     @field_validator("username")
     @classmethod
     def trim_username(cls, value: str) -> str:

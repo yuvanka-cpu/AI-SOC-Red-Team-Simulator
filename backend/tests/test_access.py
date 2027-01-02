@@ -27,11 +27,11 @@ def client():
 
 
 def register(client, name):
-    return client.post("/api/auth/register", json={"username": name, "email": f"{name.strip()}@example.com", "password": "pw12345"})
+    return client.post("/api/auth/register", json={"username": name, "email": f"{name.strip()}@example.com", "password": "pw123456"})
 
 
-def sign_in(client, name):
-    response = client.post("/api/auth/login", data={"username": name, "password": "pw12345"})
+def sign_in(client, name, password="pw123456"):
+    response = client.post("/api/auth/login", data={"username": name, "password": password})
     assert response.status_code == 200, response.text
     return {"Authorization": "Bearer " + response.json()["access_token"]}
 
@@ -72,7 +72,13 @@ def test_spaces_around_a_username_are_ignored(client):
 def test_an_account_already_saved_with_a_space_can_sign_in(client):
     # Written straight to the database, as the old register route would have saved it.
     db = next(app.dependency_overrides[get_db]())
-    db.add(User(username="dave ", email="dave@example.com", hashed_password=get_password_hash("pw12345")))
+    db.add(User(username="dave ", email="dave@example.com", hashed_password=get_password_hash("pw1")))
     db.commit()
-    headers = sign_in(client, "dave")
+    headers = sign_in(client, "dave", "pw1")
     assert client.get("/api/auth/me", headers=headers).status_code == 200
+
+
+def test_a_new_password_needs_8_characters(client):
+    for password, expected in [("", 422), ("1234567", 422), ("12345678", 200)]:
+        body = {"username": f"erin{len(password)}", "email": f"erin{len(password)}@example.com", "password": password}
+        assert client.post("/api/auth/register", json=body).status_code == expected, password
