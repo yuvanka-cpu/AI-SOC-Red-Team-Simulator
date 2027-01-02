@@ -6,13 +6,19 @@ export const IncidentReportPage: React.FC = () => {
   const { currentSimulation } = useSimulation();
   const [isExporting, setIsExporting] = useState(false);
 
-  const title = currentSimulation?.title || 'Simulated Phishing Campaign - Intermediate Level';
-  const detectionRate = currentSimulation?.detection_rate_pct || 75.0;
-  const riskScore = currentSimulation?.overall_risk_score || 4.2;
-
   const handlePrintPDF = () => {
     window.print();
   };
+
+  if (!currentSimulation) {
+    return <p className="text-sm text-slate-400 text-center">Run a simulation first to see its report.</p>;
+  }
+
+  const { title, steps, detection_rate_pct: detectionRate, overall_risk_score: riskScore } = currentSimulation;
+  const detected = steps.filter((s) => s.blue_team_detected);
+  const missed = steps.filter((s) => !s.blue_team_detected);
+  const tactics = [...new Set(steps.map((s) => s.tactic))].join(', ');
+  const practices = [...new Set(steps.map((s) => s.learning_notes.best_practices))];
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -77,9 +83,9 @@ export const IncidentReportPage: React.FC = () => {
             2. Technical Breakdown
           </h3>
           <p className="text-xs text-slate-300 leading-relaxed print:text-gray-800">
-            Average time to threat detection (TTD) was measured at <strong>{currentSimulation?.time_to_detect_seconds || 12.5} seconds</strong>,
-            and average time to response (TTR) was <strong>{currentSimulation?.time_to_respond_seconds || 28.0} seconds</strong>.
-            Primary adversary tactics leveraged spearphishing attachments, credential dumping, and administrative share lateral movement.
+            Average time to threat detection (TTD) was measured at <strong>{currentSimulation.time_to_detect_seconds} seconds</strong>,
+            and average time to response (TTR) was <strong>{currentSimulation.time_to_respond_seconds} seconds</strong>.
+            Adversary tactics in this run: {tactics}.
           </p>
         </div>
 
@@ -89,7 +95,7 @@ export const IncidentReportPage: React.FC = () => {
             3. Attack Chain & Progression
           </h3>
           <div className="space-y-2 text-xs">
-            {(currentSimulation?.steps || []).map((s) => (
+            {steps.map((s) => (
               <div key={s.step_id} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 print:border-gray-300 print:bg-gray-50">
                 <div className="font-bold text-slate-200 print:text-black">
                   Stage {s.step_id}: [{s.tactic}] {s.technique_id} - {s.technique_name}
@@ -107,23 +113,20 @@ export const IncidentReportPage: React.FC = () => {
           <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 space-y-2 print:border-green-400">
             <h4 className="text-xs font-bold text-emerald-400 flex items-center space-x-1.5 print:text-green-800">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Detected Events ({currentSimulation?.detected_steps || 3})</span>
+              <span>Detected Events ({detected.length})</span>
             </h4>
             <ul className="text-[11px] text-slate-300 space-y-1 list-disc pl-4 print:text-gray-800">
-              <li>Spearphishing Email Gateway Alert on workstation-hr.corp.local</li>
-              <li>EDR Script Block Logging trigger on powershell.exe</li>
-              <li>Host isolation playbook executed successfully</li>
+              {detected.map((s) => <li key={s.step_id}>{s.technique_name} on {s.target_node}</li>)}
             </ul>
           </div>
 
           <div className="p-4 rounded-xl bg-red-950/20 border border-red-500/30 space-y-2 print:border-red-400">
             <h4 className="text-xs font-bold text-red-400 flex items-center space-x-1.5 print:text-red-800">
               <XCircle className="w-4 h-4" />
-              <span>Missed Events ({currentSimulation?.missed_steps || 1})</span>
+              <span>Missed Events ({missed.length})</span>
             </h4>
             <ul className="text-[11px] text-slate-300 space-y-1 list-disc pl-4 print:text-gray-800">
-              <li>Low-frequency NTLM authentication query on Domain Controller</li>
-              <li>Encrypted HTTPS exfiltration under low byte threshold</li>
+              {missed.map((s) => <li key={s.step_id}>{s.technique_name} on {s.target_node}</li>)}
             </ul>
           </div>
         </div>
@@ -134,10 +137,7 @@ export const IncidentReportPage: React.FC = () => {
             4. Strategic Remediation & Best Practices
           </h3>
           <ul className="text-xs text-slate-300 space-y-2 list-disc pl-5 print:text-gray-800">
-            <li>Enforce mandatory Multi-Factor Authentication (MFA) across all external remote access gateways and VPN endpoints.</li>
-            <li>Enable PowerShell Script Block Logging (Event ID 4104) & Process Creation (Event ID 4688).</li>
-            <li>Implement Windows Defender Credential Guard to protect LSASS process tokens.</li>
-            <li>Restrict administrative SMB shares (C$, ADMIN$) across user subnets via host-based firewalls.</li>
+            {practices.map((practice) => <li key={practice}>{practice}</li>)}
           </ul>
         </div>
       </div>
