@@ -45,9 +45,11 @@ def create_and_run_simulation(
 @router.get("/history", response_model=List[SimulationResponse])
 def get_simulation_history(
     limit: int = 20,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    records = db.query(SimulationRecord).order_by(SimulationRecord.created_at.desc()).limit(limit).all()
+    records = db.query(SimulationRecord).filter(SimulationRecord.user_id == current_user.id)\
+        .order_by(SimulationRecord.created_at.desc()).limit(limit).all()
     results = []
     for r in records:
         data = dict(r.simulation_data)
@@ -56,21 +58,26 @@ def get_simulation_history(
         results.append(data)
     return results
 
-@router.get("/{sim_id}", response_model=SimulationResponse)
-def get_simulation_by_id(sim_id: int, db: Session = Depends(get_db)):
-    record = db.query(SimulationRecord).filter(SimulationRecord.id == sim_id).first()
+def get_own_record(
+    sim_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+) -> SimulationRecord:
+    # Someone else's id answers 404, the same as a missing one, so ids cannot be probed.
+    record = db.query(SimulationRecord).filter(
+        SimulationRecord.id == sim_id, SimulationRecord.user_id == current_user.id
+    ).first()
     if not record:
         raise HTTPException(status_code=404, detail="Simulation record not found")
+    return record
+
+@router.get("/{sim_id}", response_model=SimulationResponse)
+def get_simulation_by_id(record: SimulationRecord = Depends(get_own_record)):
     data = dict(record.simulation_data)
     data["id"] = record.id
     data["created_at"] = record.created_at
     return data
 
 @router.get("/{sim_id}/report")
-def get_simulation_report(sim_id: int, db: Session = Depends(get_db)):
-    record = db.query(SimulationRecord).filter(SimulationRecord.id == sim_id).first()
-    if not record:
-        raise HTTPException(status_code=404, detail="Simulation record not found")
-    
-    report = generate_incident_report(record.simulation_data)
-    return report
+def get_simulation_report(record: SimulationRecord = Depends(get_own_record)):
+    return generate_incident_report(record.simulation_data)

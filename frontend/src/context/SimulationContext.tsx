@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { SimulationData } from '../types';
+import { useAuth } from './AuthContext';
 
 interface SimulationContextType {
   currentSimulation: SimulationData | null;
@@ -23,6 +24,15 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [currentSimulation, setCurrentSimulation] = useState<SimulationData | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
+  const { token } = useAuth();
+
+  // On sign out, drop the last run so the next person on this browser cannot read it.
+  useEffect(() => {
+    if (!token) {
+      setCurrentSimulation(null);
+      setActiveStepIndex(0);
+    }
+  }, [token]);
 
   return (
     <SimulationContext.Provider value={{
