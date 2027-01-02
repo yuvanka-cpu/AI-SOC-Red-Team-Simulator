@@ -1,4 +1,5 @@
 import React from 'react';
+import { stepOutcome, outcomeStyle } from '../stepOutcome';
 import { SimulationStep } from '../types';
 import { ShieldCheck, Crosshair, AlertOctagon, CheckCircle2, ChevronRight } from 'lucide-react';
 
@@ -31,7 +32,7 @@ export const AttackTimeline: React.FC<AttackTimelineProps> = ({
 
         {steps.map((step, idx) => {
           const isSelected = activeStep === idx;
-          const isDetected = step.blue_team_detected;
+          const outcome = stepOutcome(step);
 
           return (
             <div
@@ -43,9 +44,7 @@ export const AttackTimeline: React.FC<AttackTimelineProps> = ({
                 className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                   isSelected
                     ? 'ring-4 ring-cyan-500/30 scale-110 shadow-neon-cyan bg-cyan-500 text-slate-950'
-                    : isDetected
-                    ? 'bg-emerald-950 border border-emerald-500 text-emerald-400'
-                    : 'bg-red-950 border border-red-500 text-red-400'
+                    : outcomeStyle[outcome]
                 }`}
               >
                 {step.step_id}
@@ -59,11 +58,9 @@ export const AttackTimeline: React.FC<AttackTimelineProps> = ({
                   {step.technique_id}
                 </div>
                 <span
-                  className={`mt-1 inline-block text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded font-bold ${
-                    isDetected ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
-                  }`}
+                  className={`mt-1 inline-block text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded font-bold ${outcomeStyle[outcome]}`}
                 >
-                  {isDetected ? 'Detected' : 'Missed'}
+                  {outcome}
                 </span>
               </div>
             </div>

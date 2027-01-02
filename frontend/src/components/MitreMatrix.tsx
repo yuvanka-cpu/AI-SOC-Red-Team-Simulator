@@ -46,7 +46,9 @@ export const MitreMatrix: React.FC<MitreMatrixProps> = ({ mitreItems }) => {
           <div
             key={idx}
             className={`p-4 rounded-xl border transition-all ${
-              item.detection_status === 'Detected'
+              item.detection_status === 'Not reached'
+                ? 'bg-slate-900/40 border-slate-800'
+                : item.detection_status === 'Detected'
                 ? 'bg-emerald-950/20 border-emerald-500/30'
                 : 'bg-red-950/20 border-red-500/30'
             }`}
@@ -57,7 +59,9 @@ export const MitreMatrix: React.FC<MitreMatrixProps> = ({ mitreItems }) => {
               </span>
               <span
                 className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded flex items-center space-x-1 ${
-                  item.detection_status === 'Detected'
+                  item.detection_status === 'Not reached'
+                    ? 'bg-slate-700/40 text-slate-400'
+                    : item.detection_status === 'Detected'
                     ? 'bg-emerald-500/20 text-emerald-300'
                     : 'bg-red-500/20 text-red-300'
                 }`}

@@ -15,8 +15,9 @@ export const IncidentReportPage: React.FC = () => {
   }
 
   const { title, steps, detection_rate_pct: detectionRate, overall_risk_score: riskScore } = currentSimulation;
-  const detected = steps.filter((s) => s.blue_team_detected);
-  const missed = steps.filter((s) => !s.blue_team_detected);
+  const ran = steps.filter((s) => s.reached !== false);
+  const detected = ran.filter((s) => s.blue_team_detected);
+  const missed = ran.filter((s) => !s.blue_team_detected);
   const tactics = [...new Set(steps.map((s) => s.tactic))].join(', ');
   const practices = [...new Set(steps.map((s) => s.learning_notes.best_practices))];
 
@@ -98,7 +99,7 @@ export const IncidentReportPage: React.FC = () => {
             {steps.map((s) => (
               <div key={s.step_id} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 print:border-gray-300 print:bg-gray-50">
                 <div className="font-bold text-slate-200 print:text-black">
-                  Stage {s.step_id}: [{s.tactic}] {s.technique_id} - {s.technique_name}
+                  Stage {s.step_id}: [{s.tactic}] {s.technique_id} - {s.technique_name}{s.reached === false && ' (not reached)'}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5 print:text-gray-700">
                   Target Host: {s.target_node} | Attacker Action: {s.red_team_action}
