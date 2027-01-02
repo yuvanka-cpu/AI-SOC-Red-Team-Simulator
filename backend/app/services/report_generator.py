@@ -7,11 +7,13 @@ def generate_incident_report(sim_data: Dict[str, Any]) -> Dict[str, Any]:
     missed = sim_data.get("missed_steps", 0)
     detection_rate = sim_data.get("detection_rate_pct", 0.0)
     risk_score = sim_data.get("overall_risk_score", 5.0)
+    # Runs saved before steps could be skipped have no "reached" flag.
+    ran = [s for s in sim_data.get("steps", []) if s.get("reached", True)]
 
     exec_summary = (
         f"On {sim_data.get('scenario_type', 'Cyber')} simulation execution, the AI Red Team performed a "
-        f"{total_steps}-stage attack chain against the target enterprise network. The AI SOC Blue Team detected "
-        f"{detected} out of {total_steps} attack vectors, achieving an overall detection rate of {detection_rate}%. "
+        f"{len(ran)} of {total_steps} attack stages against the target enterprise network. The AI SOC Blue Team detected "
+        f"{detected} out of {len(ran)} attack vectors, achieving an overall detection rate of {detection_rate}%. "
         f"The calculated composite enterprise risk score stands at {risk_score}/10."
     )
 
@@ -23,17 +25,18 @@ def generate_incident_report(sim_data: Dict[str, Any]) -> Dict[str, Any]:
 
     attack_chain = [
         f"Stage {s['step_id']}: [{s['tactic']}] {s['technique_id']} - {s['technique_name']}: {s['red_team_action']}"
+        + ("" if s.get("reached", True) else " (not reached)")
         for s in sim_data.get("steps", [])
     ]
 
     detected_events = [
         f"Step {s['step_id']}: {s['technique_name']} on {s['target_node']} (Confidence: {s['detection_confidence']}%)"
-        for s in sim_data.get("steps", []) if s.get("blue_team_detected")
+        for s in ran if s.get("blue_team_detected")
     ]
 
     missed_events = [
         f"Step {s['step_id']}: {s['technique_name']} on {s['target_node']} - Attacker Action: {s['red_team_action']}"
-        for s in sim_data.get("steps", []) if not s.get("blue_team_detected")
+        for s in ran if not s.get("blue_team_detected")
     ]
 
     recommendations = [

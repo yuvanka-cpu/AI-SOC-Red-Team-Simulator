@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { stepOutcome, outcomeStyle } from '../stepOutcome';
 import { ShieldCheck, ShieldAlert, Lock, Clock, Activity, AlertTriangle, Eye, CheckCircle2 } from 'lucide-react';
 import { useSimulation } from '../context/SimulationContext';
 import { LiveLogViewer } from '../components/LiveLogViewer';
@@ -75,14 +76,14 @@ export const BlueTeamPanelPage: React.FC = () => {
           <div className="text-center font-mono">
             <div className="text-[10px] text-slate-400 uppercase">Detection Rate</div>
             <div className="text-xl font-extrabold text-emerald-400">
-              {currentSimulation?.detection_rate_pct || 75.0}%
+              {currentSimulation?.detection_rate_pct ?? 75.0}%
             </div>
           </div>
 
           <div className="text-center font-mono pl-4 border-l border-slate-800">
             <div className="text-[10px] text-slate-400 uppercase">Avg Response Time</div>
             <div className="text-xl font-extrabold text-cyan-400">
-              {currentSimulation?.time_to_respond_seconds || 28.5}s
+              {currentSimulation?.time_to_respond_seconds ?? 28.5}s
             </div>
           </div>
         </div>
@@ -105,7 +106,7 @@ export const BlueTeamPanelPage: React.FC = () => {
             <Clock className="w-4 h-4 text-amber-400" />
           </div>
           <div className="text-2xl font-extrabold text-slate-100 font-mono">
-            {currentSimulation?.time_to_detect_seconds || 12.0}s
+            {currentSimulation?.time_to_detect_seconds ?? 12.0}s
           </div>
           <div className="text-[10px] text-slate-400 font-mono">Real-time SIEM alerts</div>
         </div>
@@ -116,7 +117,7 @@ export const BlueTeamPanelPage: React.FC = () => {
             <Lock className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl font-extrabold text-emerald-400 font-mono">
-            {currentSimulation?.time_to_respond_seconds || 25.0}s
+            {currentSimulation?.time_to_respond_seconds ?? 25.0}s
           </div>
           <div className="text-[10px] text-emerald-400 font-mono">Automated playbook</div>
         </div>
@@ -127,7 +128,7 @@ export const BlueTeamPanelPage: React.FC = () => {
             <AlertTriangle className="w-4 h-4 text-red-400" />
           </div>
           <div className="text-2xl font-extrabold text-red-400 font-mono">
-            {currentSimulation?.missed_steps || 1}
+            {currentSimulation?.missed_steps ?? 1}
           </div>
           <div className="text-[10px] text-red-400 font-mono">Requires rule tuning</div>
         </div>
@@ -145,7 +146,9 @@ export const BlueTeamPanelPage: React.FC = () => {
             <div
               key={step.step_id}
               className={`p-4 rounded-xl border flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ${
-                step.blue_team_detected
+                step.reached === false
+                  ? 'bg-slate-900/40 border-slate-800'
+                  : step.blue_team_detected
                   ? 'bg-emerald-950/20 border-emerald-500/30'
                   : 'bg-red-950/20 border-red-500/30'
               }`}
@@ -170,14 +173,8 @@ export const BlueTeamPanelPage: React.FC = () => {
                   <div className="text-[10px] text-slate-400">Detect Time</div>
                   <div className="font-bold text-cyan-400">{step.time_to_detect_sec}s</div>
                 </div>
-                <span
-                  className={`px-2.5 py-1 rounded font-bold uppercase text-[10px] ${
-                    step.blue_team_detected
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-red-500/20 text-red-300 border border-red-500/30'
-                  }`}
-                >
-                  {step.blue_team_detected ? 'CONTAINED' : 'MISSED'}
+                <span className={`px-2.5 py-1 rounded font-bold uppercase text-[10px] ${outcomeStyle[stepOutcome(step)]}`}>
+                  {stepOutcome(step)}
                 </span>
               </div>
             </div>

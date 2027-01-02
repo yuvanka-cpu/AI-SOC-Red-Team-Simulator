@@ -399,16 +399,21 @@ SCENARIO_TEMPLATES = {
     ]
 }
 
+STATUS_RANK = {"Normal": 0, "Targeted": 1, "Compromised": 2, "Isolated": 3}
+
+def chance(probability: float) -> bool:
+    return random.random() < probability
+
 def run_simulation(scenario_type: str, difficulty: str) -> dict:
     # Fallback to Phishing if scenario not found
     template = SCENARIO_TEMPLATES.get(scenario_type, SCENARIO_TEMPLATES["Phishing campaign"])
     
     # Difficulty multiplier adjustment
     diff_multipliers = {
-        "Beginner": {"red_prob": -0.15, "blue_detect": +0.15, "time_scale": 0.7},
-        "Intermediate": {"red_prob": 0.0, "blue_detect": 0.0, "time_scale": 1.0},
-        "Advanced": {"red_prob": +0.15, "blue_detect": -0.15, "time_scale": 1.4},
-        "Custom": {"red_prob": +0.05, "blue_detect": -0.05, "time_scale": 1.1}
+        "Beginner": {"red_prob": -0.15, "blue_detect": +0.15, "time_scale": 0.7, "contain": 0.60},
+        "Intermediate": {"red_prob": 0.0, "blue_detect": 0.0, "time_scale": 1.0, "contain": 0.45},
+        "Advanced": {"red_prob": +0.15, "blue_detect": -0.15, "time_scale": 1.4, "contain": 0.30},
+        "Custom": {"red_prob": +0.05, "blue_detect": -0.05, "time_scale": 1.1, "contain": 0.40}
     }
     mods = diff_multipliers.get(difficulty, diff_multipliers["Intermediate"])
 
@@ -418,6 +423,7 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
     total_missed = 0
     total_time_detect = 0
     total_time_respond = 0
+    stopped_at = None  # step where the attack failed or the host was isolated
     
     # Network nodes tracking
     nodes = [
@@ -429,18 +435,37 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
     ]
 
     for idx, item in enumerate(template, start=1):
+        reached = stopped_at is None
+
         # Calculate success probability
         success_prob = min(0.99, max(0.1, item["base_prob"] + mods["red_prob"]))
-        is_successful = random.random() < success_prob
-        
-        # Calculate Blue Team detection
+        is_successful = reached and chance(success_prob)
+
+        # Detection raises the alarm. Isolating the host is a separate result.
         detect_prob = min(0.99, max(0.1, item["blue_detect_prob"] + mods["blue_detect"]))
-        is_detected = random.random() < detect_prob
-        
-        if is_detected:
-            total_detected += 1
+        is_detected = reached and chance(detect_prob)
+        is_contained = is_detected and chance(mods["contain"])
+
+        if reached:
+            if is_detected:
+                total_detected += 1
+            else:
+                total_missed += 1
+            if not is_successful or is_contained:
+                stopped_at = idx
+
+        if not reached:
+            response = "Not reached. The attack had already stopped."
+            commentary = f"Not reached. The attack stopped at step {stopped_at}."
+        elif is_contained:
+            response = item["blue_action"]
+            commentary = f"Red Team AI deployed {item['technique_id']}. SOC AI detected it with {round(detect_prob*100)}% confidence and isolated the host."
+        elif is_detected:
+            response = f"Detected, but isolation failed. A working response: {item['blue_action']}"
+            commentary = f"Red Team AI deployed {item['technique_id']}. SOC AI raised an alert but did not isolate the host."
         else:
-            total_missed += 1
+            response = f"Missed. No alert fired. A working response: {item['blue_action']}"
+            commentary = f"Red Team AI performed {item['technique_id']}. SOC sensors missed it."
 
         ttd = round(random.uniform(5.0, 45.0) * mods["time_scale"], 1)
         ttr = round(ttd + random.uniform(10.0, 60.0) * mods["time_scale"], 1)
@@ -469,24 +494,26 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
             "red_team_rationale": item["rationale"],
             "success_probability": round(success_prob * 100, 1),
             "is_successful": is_successful,
-            "blue_team_action": item["blue_action"],
+            "reached": reached,
+            "blue_team_action": response,
+            "is_contained": is_contained,
             "blue_team_detected": is_detected,
-            "detection_confidence": round(detect_prob * 100, 1) if is_detected else round(random.uniform(20.0, 45.0), 1),
+            "detection_confidence": round(detect_prob * 100, 1) if is_detected else (round(random.uniform(20.0, 45.0), 1) if reached else 0.0),
             "time_to_detect_sec": ttd if is_detected else 0.0,
             "time_to_respond_sec": ttr if is_detected else 0.0,
             "target_node": item["target"],
-            "severity": "Critical" if "Exfiltration" in item["tactic"] or "Impact" in item["tactic"] else ("High" if is_detected else "Medium"),
+            "severity": "Info" if not reached else ("Critical" if "Exfiltration" in item["tactic"] or "Impact" in item["tactic"] else ("High" if is_detected else "Medium")),
             "learning_notes": {
                 "beginner_explanation": f"In this step, the attacker attempts {technique_info['name']} to gain control over {item['target']}.",
                 "why_it_matters": f"If successful, this allows adversaries to proceed further into the network via {item['tactic']}.",
                 "best_practices": f"To stop it: {technique_info['prevention']} To spot it: {technique_info['detection_strategy']}",
                 "doc_url": technique_info["doc_url"]
             },
-            "ai_commentary": f"Red Team AI deployed {item['technique_id']}. SOC AI detected threat with {round(detect_prob*100)}% confidence and initiated defensive response." if is_detected else f"Red Team AI stealthily performed {item['technique_id']}. SOC sensors missed anomaly under current threshold."
+            "ai_commentary": commentary
         }
 
         # Generate realistic logs
-        step_logs = generate_step_logs(step_data)
+        step_logs = generate_step_logs(step_data) if reached else []
         step_data["logs_generated"] = step_logs
         all_logs.extend(step_logs)
 
@@ -498,24 +525,24 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
                 or (node["id"] == "webapp-01" and host.startswith("webapp"))
                 or (host == "all-domain-hosts" and node["type"] != "Firewall")
             )
-            if hit:
-                if is_detected:
-                    node["status"] = "Isolated"
-                elif is_successful:
-                    node["status"] = "Compromised"
-                else:
-                    node["status"] = "Targeted"
+            if hit and reached:
+                status = "Isolated" if is_contained else "Compromised" if is_successful else "Targeted"
+                # A later step never lowers what already happened to the host.
+                node["status"] = max(node["status"], status, key=STATUS_RANK.get)
 
         steps.append(step_data)
 
     total_steps = len(steps)
-    detection_rate = round((total_detected / total_steps) * 100, 1) if total_steps > 0 else 0.0
+    reached_steps = total_detected + total_missed
+    detection_rate = round((total_detected / reached_steps) * 100, 1) if reached_steps else 0.0
     avg_ttd = round(total_time_detect / total_detected, 1) if total_detected > 0 else 0.0
     avg_ttr = round(total_time_respond / total_detected, 1) if total_detected > 0 else 0.0
     
     # Calculate overall risk score (10.0 scale)
     base_risk = 7.5 if scenario_type in ["Ransomware simulation", "Data exfiltration"] else 5.5
-    overall_risk_score = round(max(1.0, min(9.9, base_risk + (total_missed * 1.2) - (detection_rate * 0.03))), 1)
+    # An attack that reached its goal is worse than one that was stopped on the way.
+    finished = bool(steps) and steps[-1]["is_successful"] and not steps[-1]["is_contained"]
+    overall_risk_score = round(max(1.0, min(9.9, base_risk + (total_missed * 1.2) - (detection_rate * 0.03) + (3.0 if finished else 0.0))), 1)
 
     mitre_summary = []
     for s in steps:
@@ -525,7 +552,7 @@ def run_simulation(scenario_type: str, difficulty: str) -> dict:
             "technique_name": s["technique_name"],
             "tactic": s["tactic"],
             "description": t_info.get("description", ""),
-            "detection_status": "Detected" if s["blue_team_detected"] else "Missed"
+            "detection_status": "Not reached" if not s["reached"] else "Detected" if s["blue_team_detected"] else "Missed"
         })
 
     return {

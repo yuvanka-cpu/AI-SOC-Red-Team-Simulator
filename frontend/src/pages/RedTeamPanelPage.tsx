@@ -159,9 +159,9 @@ export const RedTeamPanelPage: React.FC = () => {
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                   <span className="text-[10px] uppercase font-mono text-slate-400">Execution Outcome</span>
-                  <div className={`text-xs font-bold mt-1 flex items-center space-x-1 ${current.is_successful ? 'text-red-400' : 'text-emerald-400'}`}>
+                  <div className={`text-xs font-bold mt-1 flex items-center space-x-1 ${current.reached === false ? 'text-slate-400' : current.is_successful ? 'text-red-400' : 'text-emerald-400'}`}>
                     {current.is_successful ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-                    <span>{current.is_successful ? 'Attack Succeeded' : 'Attack Blocked'}</span>
+                    <span>{current.reached === false ? 'Not reached' : !current.is_successful ? 'Attack Failed' : current.is_contained ? 'Succeeded, then isolated' : 'Attack Succeeded'}</span>
                   </div>
                 </div>
               </div>

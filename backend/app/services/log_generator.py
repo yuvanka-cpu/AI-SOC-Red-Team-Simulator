@@ -9,6 +9,9 @@ def generate_step_logs(step_info: dict) -> list:
     target_node = step_info.get("target_node", "workstation-01.corp.local")
     is_detected = step_info.get("blue_team_detected", True)
     
+    is_contained = step_info.get("is_contained", False)
+    result = "" if step_info.get("is_successful", True) else " | Result: Failed"
+
     # 1. Endpoint / Sysmon Log
     logs.append({
         "timestamp": (base_time + timedelta(seconds=1)).isoformat() + "Z",
@@ -16,7 +19,7 @@ def generate_step_logs(step_info: dict) -> list:
         "source": target_node,
         "event_id": 4688,
         "severity": "High" if is_detected else "Medium",
-        "message": f"Process Created: cmd.exe /c {step_info.get('red_team_action')} | User: SYSTEM | Parent: explorer.exe",
+        "message": f"Process Created: cmd.exe /c {step_info.get('red_team_action')} | User: SYSTEM | Parent: explorer.exe{result}",
         "raw_json": {
             "Host": target_node,
             "TechniqueID": tech_id,
@@ -32,12 +35,12 @@ def generate_step_logs(step_info: dict) -> list:
         "source": "fw-edge-01.corp.internal",
         "event_id": 1002,
         "severity": "Critical" if "Exfiltration" in step_info.get("tactic", "") else "Info",
-        "message": f"SRC=192.168.1.105 DST=198.51.100.44 PROTO=TCP SPT=49152 DPT=443 ACTION={'DENIED' if is_detected else 'ALLOWED'} BYTES=14092",
+        "message": f"SRC=192.168.1.105 DST=198.51.100.44 PROTO=TCP SPT=49152 DPT=443 ACTION={'DENIED' if is_contained else 'ALLOWED'} BYTES=14092",
         "raw_json": {
             "SrcIP": "192.168.1.105",
             "DstIP": "198.51.100.44",
             "Protocol": "TCP",
-            "Action": "BLOCK" if is_detected else "PERMIT"
+            "Action": "BLOCK" if is_contained else "PERMIT"
         }
     })
 

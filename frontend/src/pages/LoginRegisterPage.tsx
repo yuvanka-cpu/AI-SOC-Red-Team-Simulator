@@ -39,7 +39,7 @@ export const LoginRegisterPage: React.FC = () => {
       const detail = failure?.detail;
       setError(
         typeof detail === 'string' ? detail
-          : detail?.[0]?.msg ?? 'Cannot reach the backend. Is it running on port 8000?'
+          : detail?.[0]?.msg.replace('Value error, ', '') ?? 'Cannot reach the backend. Is it running on port 8000?'
       );
     }
   };

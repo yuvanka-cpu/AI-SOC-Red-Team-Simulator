@@ -18,6 +18,8 @@ export interface SimulationStep {
   is_successful: boolean;
   blue_team_action: string;
   blue_team_detected: boolean;
+  reached?: boolean;
+  is_contained?: boolean;
   detection_confidence: number;
   time_to_detect_sec: number;
   time_to_respond_sec: number;
@@ -46,7 +48,7 @@ export interface MitreItem {
   technique_name: string;
   tactic: string;
   description: string;
-  detection_status: 'Detected' | 'Missed';
+  detection_status: 'Detected' | 'Missed' | 'Not reached';
 }
 
 export interface LogEntry {

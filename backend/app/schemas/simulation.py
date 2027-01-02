@@ -20,6 +20,8 @@ class SimulationStep(BaseModel):
     is_successful: bool
     blue_team_action: str
     blue_team_detected: bool
+    reached: bool = True
+    is_contained: bool = False
     detection_confidence: float
     time_to_detect_sec: float
     time_to_respond_sec: float
