@@ -3,6 +3,8 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
+import threading
+import time
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
@@ -15,6 +17,26 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+
+# After this many wrong passwords a username waits. This also lets someone lock out
+# another user on purpose, which is why the wait is short.
+MAX_WRONG_TRIES = 5
+PAUSE_SECONDS = 5 * 60
+# ponytail: kept in memory, so a restart clears it and it covers one server process only.
+# Move it to the database if the app is ever run with several.
+wrong_tries = {}
+wrong_tries_lock = threading.Lock()
+
+
+def count_try(name: str):
+    # Counted before the password check, so many requests at once cannot all slip through.
+    with wrong_tries_lock:
+        count, last = wrong_tries.get(name, (0, 0.0))
+        if time.monotonic() - last >= PAUSE_SECONDS:
+            count = 0
+        if count >= MAX_WRONG_TRIES:
+            raise HTTPException(status_code=429, detail="Too many wrong tries. Wait 5 minutes.")
+        wrong_tries[name] = (count + 1, time.monotonic())
 
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
@@ -67,11 +89,14 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 @router.post("/login", response_model=Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     # Compare trimmed names, so an account already saved with a stray space can still sign in.
-    matches = db.query(User).filter(func.trim(User.username) == form_data.username.strip()).all()
+    name = form_data.username.strip()
+    count_try(name)
+    matches = db.query(User).filter(func.trim(User.username) == name).all()
     user = next((u for u in matches if verify_password(form_data.password, u.hashed_password)), None)
     if not user:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
-    
+    wrong_tries.pop(name, None)
+
     access_token = create_access_token(data={"sub": user.username})
     return {
         "access_token": access_token,
